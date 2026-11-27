@@ -3,10 +3,10 @@ package main
 import (
 	"log"
 	"net"
-	"os"
 
 	pb "github.com/dockloud/contract/gen/link/v1"
 	cache "github.com/dockloud/link/internal/infrastructure/cache/redis"
+	"github.com/dockloud/link/internal/infrastructure/config"
 	database "github.com/dockloud/link/internal/infrastructure/database/postgres"
 	"github.com/dockloud/link/internal/infrastructure/document"
 	"github.com/dockloud/link/internal/infrastructure/link"
@@ -20,20 +20,30 @@ import (
 )
 
 func main() {
+	conf, err := config.LoadMergedConfig()
+	if err != nil {
+		log.Fatalf("failed to load config: %v", err)
+	}
+
+	docConf, ok := conf.Dependencies["dockloud-document"]
+	if !ok {
+		log.Fatalf("failed to load dependencies")
+	}
+
 	docClient, err := client.NewDocumentClient(
-		os.Getenv("DOC_CONN_ADDR"),
-		[]byte(os.Getenv("LINK_SERVICE_KEY")),
+		docConf.Address,
+		conf.JWT.ServiceSecret,
 	)
 	if err != nil {
 		log.Fatalf("failed to create document client: %v", err)
 	}
 
-	db, err := database.NewPostgresDB(os.Getenv("DATABASE_URL"))
+	db, err := database.NewPostgresDB(conf.Database.URL)
 	if err != nil {
 		log.Fatalf("failed to connect to db: %v", err)
 	}
 
-	cch, err := cache.NewRedisCache(os.Getenv("CACHE_URL"))
+	cch, err := cache.NewRedisCache(conf.Redis.URL)
 	if err != nil {
 		log.Fatalf("failed to connect to cache: %v", err)
 	}
@@ -42,16 +52,21 @@ func main() {
 	docRepo := document.NewRepository(*docClient)
 	linkService := usecase.NewService(linkRepo, docRepo)
 
-	lis, err := net.Listen("tcp", ":50150")
+	lis, err := net.Listen("tcp", conf.Port)
 	if err != nil {
 		log.Fatalf("failed to listen: %v", err)
 	}
 
+	gwayConf, ok := conf.Dependencies["dockloud-gateway"]
+	if !ok {
+		log.Fatalf("failed to load dependencies")
+	}
+
 	keyring := auth.Keyring{
-		"dck-gateway-v1": {
-			ID:      "dck-gateway-v1",
-			Service: "dockloud-gateway",
-			Secret:  []byte(os.Getenv("GATEWAY_SERVICE_KEY")),
+		gwayConf.ID: {
+			ID:      gwayConf.ID,
+			Service: gwayConf.Name,
+			Secret:  conf.JWT.GatewaySecret,
 		},
 	}
 	authInterceptor, err := auth.NewKeyringInterceptor(keyring)
