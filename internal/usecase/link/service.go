@@ -63,7 +63,8 @@ func (s *Service) GetUserLinks(ctx context.Context, in *GetUserLinksInput) (*Get
 
 func (s *Service) CreateLink(ctx context.Context, in *CreateLinkInput) (*CreateLinkOutput, error) {
 	_, err := s.documentRepo.Get(ctx, in.DocumentID)
-	if err == nil {
+
+	if err != nil {
 		return nil, err
 	}
 
