@@ -2,7 +2,7 @@ name: Go CI Workflow
 
 env:
   MODULE_NAME: "link"
-  MODULE_VER: "v1.1"
+  MODULE_VER: "v1.2"
 
 on:
   push:
