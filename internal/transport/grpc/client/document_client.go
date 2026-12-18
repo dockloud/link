@@ -7,8 +7,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func NewDocumentClient(addr string, secret []byte) (*pb.DocumentServiceClient, error) {
-	interceptor, err := auth.NewSignInterceptor(secret)
+func NewDocumentClient(addr, callerID, callerName string, secret []byte) (*pb.DocumentServiceClient, error) {
+	interceptor, err := auth.NewSignInterceptor(callerID, callerName, secret)
 	if err != nil {
 		return nil, err
 	}

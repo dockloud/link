@@ -62,15 +62,15 @@ func (s *Service) GetUserLinks(ctx context.Context, in *GetUserLinksInput) (*Get
 }
 
 func (s *Service) CreateLink(ctx context.Context, in *CreateLinkInput) (*CreateLinkOutput, error) {
-	var timeStr *string
+	var timeStr string
 	if in.HoursToExpire != nil {
-		expiration := time.Now().Add(time.Duration(*in.HoursToExpire) * time.Hour)
-		formattedExpiration := expiration.Format(time.RFC3339)
-		timeStr = &formattedExpiration
+		timeStr = time.Now().
+			Add(time.Duration(*in.HoursToExpire) * time.Hour).
+			Format(time.RFC3339)
 	}
 
 	token := generateToken(uint64(time.Now().UnixNano() + int64(in.DocumentID)))
-	l, err := s.linkRepo.Create(ctx, token, in.UID, in.DocumentID, in.ReadAllowed, in.WriteAllowed, in.DeleteAllowed, timeStr)
+	l, err := s.linkRepo.Create(ctx, token, in.UID, in.DocumentID, in.ReadAllowed, in.WriteAllowed, in.DeleteAllowed, &timeStr)
 	if err != nil {
 		return nil, err
 	}

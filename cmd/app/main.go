@@ -32,6 +32,8 @@ func main() {
 
 	docClient, err := client.NewDocumentClient(
 		docConf.Address,
+		conf.ID,
+		conf.Name,
 		conf.JWT.ServiceSecret,
 	)
 	if err != nil {

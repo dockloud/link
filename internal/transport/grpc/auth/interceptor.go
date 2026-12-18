@@ -28,10 +28,10 @@ func NewKeyringInterceptor(keyring Keyring) (grpc.UnaryServerInterceptor, error)
 	}, nil
 }
 
-func NewSignInterceptor(secret []byte) (grpc.UnaryClientInterceptor, error) {
+func NewSignInterceptor(id, name string, secret []byte) (grpc.UnaryClientInterceptor, error) {
 	signingKey := serviceauth.Key{
-		ID:      "dck-link-v1",
-		Service: "dockloud-link",
+		ID:      id,
+		Service: name,
 		Secret:  secret,
 	}
 
