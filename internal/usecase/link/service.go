@@ -2,10 +2,10 @@ package link
 
 import (
 	"context"
-	"crypto/sha256"
+	"crypto/rand"
 	"encoding/base64"
-	"encoding/binary"
 	"fmt"
+	"io"
 	"time"
 
 	docv1 "github.com/dockloud/contract/gen/document/v1"
@@ -36,11 +36,12 @@ func NewService(linkRepo LinkRepository, documentRepo DocumentRepository) *Servi
 	}
 }
 
-func generateToken(id uint64) string {
-	buf := make([]byte, 8)
-	binary.BigEndian.PutUint64(buf, id)
-	digest := sha256.Sum256(buf)
-	return base64.RawURLEncoding.EncodeToString(digest[:6])
+func generateToken() (string, error) {
+	buf := make([]byte, 32)
+	if _, err := io.ReadFull(rand.Reader, buf); err != nil {
+		return "", fmt.Errorf("generate token: %w", err)
+	}
+	return base64.RawURLEncoding.EncodeToString(buf), nil
 }
 
 func (s *Service) GetUserLinks(ctx context.Context, in *GetUserLinksInput) (*GetUserLinksOutput, error) {
@@ -82,7 +83,10 @@ func (s *Service) CreateLink(ctx context.Context, in *CreateLinkInput) (*CreateL
 		expiresAt = &timeStr
 	}
 
-	token := generateToken(uint64(time.Now().UnixNano() + int64(in.DocumentID)))
+	token, err := generateToken()
+	if err != nil {
+		return nil, err
+	}
 	l, err := s.linkRepo.Create(ctx, token, in.UID, in.DocumentID, in.ReadAllowed, in.WriteAllowed, in.DeleteAllowed, expiresAt)
 	if err != nil {
 		return nil, err
