@@ -1,8 +1,12 @@
 package link
 
 import (
+	"errors"
+
 	"github.com/dockloud/link/internal/domain/link"
 )
+
+var NegativeTimeToExpire = errors.New("negative time to expire")
 
 type GetUserLinksInput struct {
 	UID string
@@ -19,6 +23,13 @@ type CreateLinkInput struct {
 	WriteAllowed  bool
 	DeleteAllowed bool
 	HoursToExpire *int
+}
+
+func (in *CreateLinkInput) Validate() error {
+	if in.HoursToExpire != nil && *in.HoursToExpire < 0 {
+		return NegativeTimeToExpire
+	}
+	return nil
 }
 
 type CreateLinkOutput struct {

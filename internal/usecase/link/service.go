@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
+	"fmt"
 	"time"
 
 	docv1 "github.com/dockloud/contract/gen/document/v1"
@@ -62,21 +63,27 @@ func (s *Service) GetUserLinks(ctx context.Context, in *GetUserLinksInput) (*Get
 }
 
 func (s *Service) CreateLink(ctx context.Context, in *CreateLinkInput) (*CreateLinkOutput, error) {
-	_, err := s.documentRepo.Get(ctx, in.DocumentID)
-
+	if err := in.Validate(); err != nil {
+		return nil, err
+	}
+	doc, err := s.documentRepo.Get(ctx, in.DocumentID)
 	if err != nil {
 		return nil, err
 	}
+	if doc.OwnerUid != in.UID {
+		return nil, fmt.Errorf("creation declined") // maybe should change the headline
+	}
 
-	var timeStr string
+	var expiresAt *string
 	if in.HoursToExpire != nil {
-		timeStr = time.Now().
+		timeStr := time.Now().
 			Add(time.Duration(*in.HoursToExpire) * time.Hour).
 			Format(time.RFC3339)
+		expiresAt = &timeStr
 	}
 
 	token := generateToken(uint64(time.Now().UnixNano() + int64(in.DocumentID)))
-	l, err := s.linkRepo.Create(ctx, token, in.UID, in.DocumentID, in.ReadAllowed, in.WriteAllowed, in.DeleteAllowed, &timeStr)
+	l, err := s.linkRepo.Create(ctx, token, in.UID, in.DocumentID, in.ReadAllowed, in.WriteAllowed, in.DeleteAllowed, expiresAt)
 	if err != nil {
 		return nil, err
 	}

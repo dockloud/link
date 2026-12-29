@@ -8,6 +8,13 @@ import (
 )
 
 func domainLinkToPBLink(dom link.Link) *linkv1.Link {
+	var expiresAt *timestamppb.Timestamp
+	if dom.ExpiresAt != nil {
+		expiresAt = timestamppb.New(*dom.ExpiresAt)
+	} else {
+		expiresAt = nil
+	}
+
 	return &linkv1.Link{
 		Token:         dom.Token,
 		DocumentId:    int64(dom.DocumentID),
@@ -15,7 +22,7 @@ func domainLinkToPBLink(dom link.Link) *linkv1.Link {
 		WriteAllowed:  dom.WriteAllowed,
 		DeleteAllowed: dom.DeleteAllowed,
 		CreatedAt:     timestamppb.New(dom.CreatedAt),
-		ExpiresAt:     nil,
+		ExpiresAt:     expiresAt,
 	}
 }
 
